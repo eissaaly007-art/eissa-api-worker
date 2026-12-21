@@ -23,7 +23,6 @@ export default {
     const url = new URL(request.url);
     const path = url.pathname;
 
-    // ===== Helper: Notion headers =====
     const notionHeaders = {
       'Authorization': `Bearer ${NOTION_TOKEN}`,
       'Notion-Version': '2022-06-28',
@@ -63,7 +62,17 @@ export default {
       return results;
     }
 
-    // ===== Helper: Check config =====
+    // ===== Helper: Archive page (PATCH in_trash) =====
+    async function archivePage(pageId) {
+      const res = await fetch(`https://api.notion.com/v1/pages/${pageId}`, {
+        method: 'PATCH',
+        headers: notionHeaders,
+        body: JSON.stringify({ in_trash: true }),
+      });
+      const data = await res.json().catch(() => ({}));
+      return { ok: res.ok, status: res.status, data };
+    }
+
     if (!NOTION_TOKEN) {
       return json({ error: 'NOTION_TOKEN not set' }, 500);
     }
@@ -146,14 +155,9 @@ export default {
         const pageId = path.split('/').pop();
         if (!pageId) return json({ error: 'Missing page id' }, 400);
 
-        const res = await fetch(`https://api.notion.com/v1/pages/${pageId}`, {
-          method: 'DELETE',
-          headers: notionHeaders,
-        });
-
-        const data = await res.json().catch(() => ({}));
-        if (!res.ok) {
-          return json({ error: 'Notion delete failed', details: data }, res.status);
+        const { ok, status, data } = await archivePage(pageId);
+        if (!ok) {
+          return json({ error: 'Notion delete failed', details: data }, status);
         }
         return json({ success: true, id: pageId });
       }
@@ -234,23 +238,16 @@ export default {
         const pageId = path.split('/').pop();
         if (!pageId) return json({ error: 'Missing page id' }, 400);
 
-        const res = await fetch(`https://api.notion.com/v1/pages/${pageId}`, {
-          method: 'DELETE',
-          headers: notionHeaders,
-        });
-
-        const data = await res.json().catch(() => ({}));
-        if (!res.ok) {
-          return json({ error: 'Notion delete failed', details: data }, res.status);
+        const { ok, status, data } = await archivePage(pageId);
+        if (!ok) {
+          return json({ error: 'Notion delete failed', details: data }, status);
         }
         return json({ success: true, id: pageId });
       }
 
-      // ===== 404 =====
       return json({ error: 'Not found', path }, 404);
 
     } catch (e) {
-      // أي خطأ غير متوقع
       return json({
         error: 'Internal error',
         message: e.message || String(e),
