@@ -1,0 +1,6 @@
+name = "eissa-api"
+main = "worker.js"
+compatibility_date = "2024-01-01"
+
+[vars]
+# NOTION_TOKEN و DATABASE_ID هيتم إضافتهم من Dashboard (Secrets)
